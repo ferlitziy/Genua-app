@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Mój Hub</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-light: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --green: #10b981;
+      --red: #ef4444;
+      --orange: #f59e0b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px 16px 90px 16px;
+    }
+
+    h1 { font-size: 1.5rem; margin-bottom: 16px; font-weight: 700; }
+    h2 { font-size: 1.1rem; margin-bottom: 10px; color: var(--muted); font-weight: 600; }
+
+    .screen { display: none; animation: fadeIn 0.15s ease; }
+    .screen.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+
+    /* Streak */
+    .streak-box {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .streak-number { font-size: 2.2rem; font-weight: 800; color: var(--orange); }
+    .streak-record { font-size: 0.85rem; color: var(--muted); }
+
+    /* Przyciski i inputy */
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: white;
+      background: var(--accent);
+      transition: transform 0.1s, opacity 0.2s;
+    }
+    button:active { transform: scale(0.97); }
+    button.full { width: 100%; }
+    button.success { background: var(--green); }
+    button.secondary { background: var(--card-light); color: var(--text); }
+    button.danger { background: rgba(239, 68, 68, 0.2); color: var(--red); padding: 6px 10px; font-size: 0.85rem; }
+
+    input[type="time"], input[type="text"] {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--card-light);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+    }
+    input[type="time"] { font-size: 1.3rem; text-align: center; font-weight: 700; color-scheme: dark; }
+
+    /* Kalkulator snu */
+    .cycles-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .cycle-item {
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 12px 8px;
+      text-align: center;
+      border: 1px solid var(--card-light);
+    }
+    .cycle-item.best { border-color: var(--green); background: rgba(16, 185, 129, 0.1); }
+    .cycle-time { font-size: 1.25rem; font-weight: 800; display: block; }
+    .cycle-desc { font-size: 0.75rem; color: var(--muted); margin-top: 4px; display: block; }
+
+    /* Checklista */
+    .add-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .add-row button { flex-shrink: 0; }
+
+    .task-list { list-style: none; }
+    .task-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--card-light);
+      gap: 10px;
+    }
+    .task-item:last-child { border-bottom: none; }
+    .task-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      cursor: pointer;
+    }
+    .checkbox {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      border: 2px solid var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 0.9rem;
+    }
+    .task-item.done .checkbox { background: var(--green); border-color: var(--green); }
+    .task-item.done .task-text { text-decoration: line-through; color: var(--muted); }
+
+    .progress-bar {
+      height: 6px;
+      background: var(--bg);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .progress-fill { height: 100%; background: var(--green); width: 0%; transition: width 0.3s; }
+
+    /* Zakładka Więcej / Przyszłe moduły */
+    .modules-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .module-tile {
+      background: var(--card);
+      border: 1px dashed var(--card-light);
+      border-radius: 16px;
+      padding: 20px 12px;
+      text-align: center;
+      color: var(--muted);
+    }
+    .module-tile span { font-size: 1.8rem; display: block; margin-bottom: 6px; }
+
+    /* Dolny pasek nawigacji */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(30, 41, 59, 0.95);
+      backdrop-filter: blur(10px);
+      display: flex;
+      justify-content: space-around;
+      padding: 10px 0 14px 0;
+      border-top: 1px solid var(--card-light);
+      z-index: 100;
+    }
+    .nav-btn {
+      background: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 0.75rem;
+      padding: 4px 16px;
+      gap: 4px;
+    }
+    .nav-btn span { font-size: 1.4rem; }
+    .nav-btn.active { color: var(--accent); }
+  </style>
+</head>
+<body>
+
+  <!-- EKRAN 1: SEN -->
+  <section id="screen-sleep" class="screen active">
+    <h1>🌙 Sen i Streak</h1>
+
+    <div class="card">
+      <div class="streak-box">
+        <div>
+          <div style="font-size: 0.85rem; color: var(--muted);">Aktualna seria</div>
+          <div class="streak-number" id="streak-count">🔥 0 dni</div>
+        </div>
+        <div style="text-align: right;">
+          <div class="streak-record" id="streak-best">🏆 Rekord: 0</div>
+          <div class="streak-record" id="logical-day-label" style="margin-top:4px;"></div>
+        </div>
+      </div>
+      <button id="sleep-checkin-btn" class="full" onclick="toggleSleepCheckin()">
+        Kładę się spać na czas
+      </button>
+    </div>
+
+    <div class="card">
+      <h2>O której jutro wstajesz?</h2>
+      <input type="time" id="wake-time" value="07:00" onchange="calculateSleep()" />
+      <p style="font-size: 0.8rem; color: var(--muted); margin-top: 8px; text-align: center;">
+        Wlicza 15 min na zaśnięcie + pełne cykle 90 min
+      </p>
+      <div class="cycles-grid" id="sleep-results"></div>
+    </div>
+  </section>
+
+  <!-- EKRAN 2: CHECKLISTA -->
+  <section id="screen-tasks" class="screen">
+    <h1>✅ Plan Dnia</h1>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h2 style="margin:0;">Codzienne (reset o 4:00)</h2>
+        <span id="habits-progress-text" style="font-size:0.85rem; color:var(--green); font-weight:700;">0/0</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="habits-progress-bar"></div></div>
+
+      <div class="add-row">
+        <input type="text" id="new-habit-input" placeholder="Nowy nawyk (np. Umyj zęby)..." />
+        <button onclick="addHabit()">+</button>
+      </div>
+      <ul class="task-list" id="habits-list"></ul>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h2 style="margin:0;">Jednorazowe (To-Do)</h2>
+        <button class="secondary" style="padding:6px 10px; font-size:0.75rem;" onclick="clearDoneTodos()">Wyczyść zrobione</button>
+      </div>
+      <div class="add-row">
+        <input type="text" id="new-todo-input" placeholder="Dodaj jednorazowe zadanie..." />
+        <button onclick="addTodo()">+</button>
+      </div>
+      <ul class="task-list" id="todos-list"></ul>
+    </div>
+  </section>
+
+  <!-- EKRAN 3: WIĘCEJ / PRZYSZŁE MODUŁY -->
+  <section id="screen-more" class="screen">
+    <h1>🧩 Moduły i Opcje</h1>
+
+    <div class="modules-grid">
+      <div class="module-tile">
+        <span>💧</span>
+        <strong>Woda</strong>
+        <div style="font-size:0.75rem; margin-top:4px;">Miejsce na moduł</div>
+      </div>
+      <div class="module-tile">
+        <span>🏋️</span>
+        <strong>Trening</strong>
+        <div style="font-size:0.75rem; margin-top:4px;">Miejsce na moduł</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Kopia zapasowa danych</h2>
+      <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 12px;">
+        Dane trzymane są lokalnie na tym telefonie. Możesz skopiować backup jako tekst.
+      </p>
+      <div style="display:flex; gap:8px;">
+        <button class="secondary full" onclick="exportData()">Kopiuj backup</button>
+        <button class="secondary full" onclick="importData()">Wklej backup</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- DOLNY PASEK NAWIGACJI -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('sleep', this)">
+      <span>🌙</span>Sen
+    </button>
+    <button class="nav-btn" onclick="switchTab('tasks', this)">
+      <span>✅</span>Dzień
+    </button>
+    <button class="nav-btn" onclick="switchTab('more', this)">
+      <span>🧩</span>Więcej
+    </button>
+  </nav>
+
+  <script>
+    // --- POMOCNICZE: DZIEŃ LOGICZNY (RESET O 4:00 RANO) ---
+    function getLogicalDate(offsetDays = 0) {
+      const d = new Date(Date.now() - 4 * 60 * 60 * 1000);
+      d.setDate(d.getDate() + offsetDays);
+      return d.toISOString().split('T')[0];
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // --- STAN APLIKACJI (LOCALSTORAGE) ---
+    const DEFAULT_STATE = {
+      wakeTime: "07:00",
+      streak: 0,
+      bestStreak: 0,
+      lastSleepDate: null,
+      habits: [
+        { id: 1, text: "Umyć zęby rano i wieczorem" },
+        { id: 2, text: "Odłożyć telefon przed snem" }
+      ],
+      habitsDoneDate: getLogicalDate(),
+      habitsDoneIds: [],
+      todos: []
+    };
+
+    let state = JSON.parse(localStorage.getItem('mojHubData')) || DEFAULT_STATE;
+
+    function saveState() {
+      localStorage.setItem('mojHubData', JSON.stringify(state));
+    }
+
+    // Reset codziennych nawyków jeśli minęła 4:00 rano nowego dnia
+    function checkDailyReset() {
+      const today = getLogicalDate();
+      if (state.habitsDoneDate !== today) {
+        state.habitsDoneDate = today;
+        state.habitsDoneIds = [];
+        saveState();
+      }
+      // Sprawdź czy streak nie wygasł (ostatni wpis starszy niż wczoraj)
+      const yesterday = getLogicalDate(-1);
+      if (state.lastSleepDate && state.lastSleepDate !== today && state.lastSleepDate !== yesterday) {
+        state.streak = 0;
+        saveState();
+      }
+    }
+
+    // --- NAWIGACJA ---
+    function switchTab(tabName, btn) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('screen-' + tabName).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    // --- MODUŁ 1: SEN ---
+    function calculateSleep() {
+      const input = document.getElementById('wake-time').value || "07:00";
+      state.wakeTime = input;
+      saveState();
+
+      const [h, m] = input.split(':').map(Number);
+      const wakeMins = h * 60 + m;
+      const cycles = [
+        { count: 6, label: "9h (Idealnie)", best: true },
+        { count: 5, label: "7.5h (Optymalnie)", best: true },
+        { count: 4, label: "6h (Minimum)", best: false }
+      ];
+
+      const container = document.getElementById('sleep-results');
+      container.innerHTML = cycles.map(c => {
+        let bedMins = (wakeMins - (c.count * 90) - 15 + 1440 * 2) % 1440;
+        const bh = String(Math.floor(bedMins / 60)).padStart(2, '0');
+        const bm = String(bedMins % 60).padStart(2, '0');
+        return `
+          <div class="cycle-item ${c.best ? 'best' : ''}">
+            <span class="cycle-time">${bh}:${bm}</span>
+            <span class="cycle-desc">${c.label}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderSleepStreak() {
+      checkDailyReset();
+      const today = getLogicalDate();
+      const isDoneToday = state.lastSleepDate === today;
+
+      document.getElementById('streak-count').textContent = `🔥 ${state.streak} dni`;
+      document.getElementById('streak-best').textContent = `🏆 Rekord: ${state.bestStreak}`;
+      document.getElementById('logical-day-label').textContent = `Dzień: ${today}`;
+
+      const btn = document.getElementById('sleep-checkin-btn');
+      if (isDoneToday) {
+        btn.textContent = "✓ Zaliczone na dziś! (Kliknij, by cofnąć)";
+        btn.className = "full success";
+      } else {
+        btn.textContent = "Kładę się spać na czas";
+        btn.className = "full";
+      }
+    }
+
+    function toggleSleepCheckin() {
+      const today = getLogicalDate();
+      const yesterday = getLogicalDate(-1);
+
+      if (state.lastSleepDate === today) {
+        // Cofnięcie przypadkowego kliknięcia
+        state.streak = Math.max(0, state.streak - 1);
+        state.lastSleepDate = state.streak > 0 ? yesterday : null;
+      } else {
+        state.streak = (state.lastSleepDate === yesterday) ? state.streak + 1 : 1;
+        state.lastSleepDate = today;
+        if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+      }
+      saveState();
+      renderSleepStreak();
+    }
+
+    // --- MODUŁ 2: CHECKLISTA ---
+    function renderTasks() {
+      checkDailyReset();
+
+      // Codzienne
+      const hList = document.getElementById('habits-list');
+      hList.innerHTML = state.habits.map(h => {
+        const done = state.habitsDoneIds.includes(h.id);
+        return `
+          <li class="task-item ${done ? 'done' : ''}">
+            <div class="task-left" onclick="toggleHabit(${h.id})">
+              <div class="checkbox">${done ? '✓' : ''}</div>
+              <span class="task-text">${escapeHtml(h.text)}</span>
+            </div>
+            <button class="danger" onclick="deleteHabit(${h.id})">✕</button>
+          </li>
+        `;
+      }).join('');
+
+      const totalH = state.habits.length;
+      const doneH = state.habitsDoneIds.length;
+      document.getElementById('habits-progress-text').textContent = `${doneH}/${totalH}`;
+      document.getElementById('habits-progress-bar').style.width = totalH ? `${(doneH / totalH) * 100}%` : '0%';
+
+      // Jednorazowe
+      const tList = document.getElementById('todos-list');
+      if (state.todos.length === 0) {
+        tList.innerHTML = `<li style="color:var(--muted); font-size:0.9rem; padding:8px 0;">Brak jednorazowych zadań na dziś.</li>`;
+      } else {
+        tList.innerHTML = state.todos.map(t => `
+          <li class="task-item ${t.done ? 'done' : ''}">
+            <div class="task-left" onclick="toggleTodo(${t.id})">
+              <div class="checkbox">${t.done ? '✓' : ''}</div>
+              <span class="task-text">${escapeHtml(t.text)}</span>
+            </div>
+            <button class="danger" onclick="deleteTodo(${t.id})">✕</button>
+          </li>
+        `).join('');
+      }
+    }
+
+    function addHabit() {
+      const input = document.getElementById('new-habit-input');
+      const text = input.value.trim();
+      if (!text) return;
+      state.habits.push({ id: Date.now(), text });
+      input.value = '';
+      saveState();
+      renderTasks();
+    }
+
+    function toggleHabit(id) {
+      if (state.habitsDoneIds.includes(id)) {
+        state.habitsDoneIds = state.habitsDoneIds.filter(i => i !== id);
+      } else {
+        state.habitsDoneIds.push(id);
+      }
+      saveState();
+      renderTasks();
+    }
+
+    function deleteHabit(id) {
+      state.habits = state.habits.filter(h => h.id !== id);
+      state.habitsDoneIds = state.habitsDoneIds.filter(i => i !== id);
+      saveState();
+      renderTasks();
+    }
+
+    function addTodo() {
+      const input = document.getElementById('new-todo-input');
+      const text = input.value.trim();
+      if (!text) return;
+      state.todos.push({ id: Date.now(), text, done: false });
+      input.value = '';
+      saveState();
+      renderTasks();
+    }
+
+    function toggleTodo(id) {
+      const todo = state.todos.find(t => t.id === id);
+      if (todo) todo.done = !todo.done;
+      saveState();
+      renderTasks();
+    }
+
+    function deleteTodo(id) {
+      state.todos = state.todos.filter(t => t.id !== id);
+      saveState();
+      renderTasks();
+    }
+
+    function clearDoneTodos() {
+      state.todos = state.todos.filter(t => !t.done);
+      saveState();
+      renderTasks();
+    }
+
+    // --- BACKUP DANYCH ---
+    function exportData() {
+      const dataStr = JSON.stringify(state);
+      navigator.clipboard.writeText(dataStr).then(() => {
+        alert("Backup skopiowany do schowka! Wklej go sobie np. w notatkach.");
+      }).catch(() => {
+        prompt("Skopiuj ten kod ręcznie:", dataStr);
+      });
+    }
+
+    function importData() {
+      const raw = prompt("Wklej tutaj skopiowany wcześniej kod backupu:");
+      if (!raw) return;
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.habits)) {
+          state = parsed;
+          saveState();
+          init();
+          alert("Przywrócono dane!");
+        } else {
+          alert("Nieprawidłowy format danych.");
+        }
+      } catch (e) {
+        alert("Błąd odczytu danych.");
+      }
+    }
+
+    // --- START ---
+    function init() {
+      document.getElementById('wake-time').value = state.wakeTime || "07:00";
+      calculateSleep();
+      renderSleepStreak();
+      renderTasks();
+    }
+
+    init();
+
+    // Rejestracja Service Workera (wymagane do instalacji jako PWA i działania offline)
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js');
+    }
+  </script>
+</body>
+</html>
